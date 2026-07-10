@@ -2,6 +2,9 @@
 
 Sistema desenvolvido como teste técnico utilizando **.NET (C#)** no back-end e **React + TypeScript** no front-end.
 
+<img width="1536" height="1024" alt="ChatGPT Image 10 de jul  de 2026, 06_54_07" src="https://github.com/user-attachments/assets/138ec7a8-9e82-4d5b-b7f4-bfb6294f0c18" />
+
+
 ## Objetivo
 
 O projeto permite o gerenciamento de gastos residenciais por pessoa, atendendo às regras de negócio propostas no desafio.
