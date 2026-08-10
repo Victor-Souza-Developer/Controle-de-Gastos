@@ -12,48 +12,59 @@ namespace ControleGastos.Totais
             _context = context;
         }
 
-        public object ListarTotais()
+        public async Task<object> ListarTotaisAsync()
         {
-            // Calcula os totais de cada pessoa
-            var pessoas = _context.Pessoas
+            // Calcula os totais de cada pessoa de forma assíncrona
+            var pessoasRaw = await _context.Pessoas
                 .Select(p => new
                 {
                     Nome = p.Nome,
-
-                    Receitas = _context.Transacoes
-                        .Where(t => t.PessoaId == p.Id && t.Tipo == "Receita")
-                        .Sum(t => (decimal?)t.Valor) ?? 0,//Principalmente se a pessoa for menor de idade 
-
-                    Despesas = _context.Transacoes
-                        .Where(t => t.PessoaId == p.Id && t.Tipo == "Despesa")
-                        .Sum(t => (decimal?)t.Valor) ?? 0
+                    Id = p.Id
                 })
-                .ToList();
+                .ToListAsync();
 
-            // Monta o retorno
-            var resultado = pessoas.Select(p => new
+            var resultado = new List<object>();
+
+            foreach (var p in pessoasRaw)
             {
-                p.Nome,
-                p.Receitas,
-                p.Despesas,
-                Saldo = p.Receitas - p.Despesas
+                var receitas = await _context.Transacoes
+                    .Where(t => t.PessoaId == p.Id && t.Tipo == "Receita")
+                    .SumAsync(t => (decimal?)t.Valor) ?? 0;
+
+                var despesas = await _context.Transacoes
+                    .Where(t => t.PessoaId == p.Id && t.Tipo == "Despesa")
+                    .SumAsync(t => (decimal?)t.Valor) ?? 0;
+
+                resultado.Add(new
+                {
+                    Nome = p.Nome,
+                    Receitas = receitas,
+                    Despesas = despesas,
+                    Saldo = receitas - despesas
+                });
+            }
+
+            // Converter resultado para tipo dinâmico com propriedades acessíveis
+            var resultadoTipado = resultado.Select(r => {
+                var p = (dynamic)r;
+                return new {
+                    Nome = (string)p.Nome,
+                    Receitas = (decimal)p.Receitas,
+                    Despesas = (decimal)p.Despesas,
+                    Saldo = (decimal)p.Saldo
+                };
             }).ToList();
 
             // Totais gerais
-            decimal receitasGerais = resultado.Sum(x => x.Receitas);
-
-            decimal despesasGerais = resultado.Sum(x => x.Despesas);
-
+            decimal receitasGerais = resultadoTipado.Sum(x => x.Receitas);
+            decimal despesasGerais = resultadoTipado.Sum(x => x.Despesas);
             decimal saldoGeral = receitasGerais - despesasGerais;
 
             return new
             {
-                Pessoas = resultado,
-
+                Pessoas = resultadoTipado,
                 ReceitasGerais = receitasGerais,
-
                 DespesasGerais = despesasGerais,
-
                 SaldoGeral = saldoGeral
             };
         }

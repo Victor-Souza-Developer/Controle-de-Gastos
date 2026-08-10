@@ -15,9 +15,17 @@ namespace ControleGastos.Totais
 
         // GET api/totais
         [HttpGet]
-        public IActionResult ListarTotais()
+        public async Task<IActionResult> ListarTotais()
         {
-            return Ok(_service.ListarTotais());
+            try
+            {
+                var resultado = await _service.ListarTotaisAsync();
+                return Ok(resultado);
+            }
+            catch (Exception erro)
+            {
+                return StatusCode(500, $"Erro interno: {erro.Message}");
+            }
         }
     }
 }

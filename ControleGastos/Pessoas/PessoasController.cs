@@ -15,27 +15,64 @@ namespace ControleGastos.Pessoas
 
         // POST api/pessoa
         [HttpPost]
-        public IActionResult Cadastrar(Pessoa pessoa)
+        public async Task<IActionResult> Cadastrar([FromBody] PessoaRequestDto dto)
         {
-            _service.Cadastrar(pessoa);
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
 
-            return Ok("Pessoa cadastrada com sucesso.");
+            try
+            {
+                var resultado = await _service.CadastrarAsync(dto);
+                return Ok(resultado);
+            }
+            catch (ArgumentException erro)
+            {
+                return BadRequest(erro.Message);
+            }
+            catch (InvalidOperationException erro)
+            {
+                return Conflict(erro.Message);
+            }
+            catch (Exception erro)
+            {
+                return StatusCode(500, $"Erro interno: {erro.Message}");
+            }
         }
 
         // GET api/pessoa
         [HttpGet]
-        public IActionResult Listar()
+        public async Task<IActionResult> Listar()
         {
-            return Ok(_service.Listar());
+            try
+            {
+                var resultado = await _service.ListarAsync();
+                return Ok(resultado);
+            }
+            catch (Exception erro)
+            {
+                return StatusCode(500, $"Erro interno: {erro.Message}");
+            }
         }
 
         // DELETE api/pessoa/1
         [HttpDelete("{id}")]
-        public IActionResult Excluir(int id)
+        public async Task<IActionResult> Excluir(int id)
         {
-            _service.Excluir(id);
-
-            return Ok("Pessoa excluída com sucesso.");
+            try
+            {
+                await _service.ExcluirAsync(id);
+                return Ok("Pessoa excluída com sucesso.");
+            }
+            catch (KeyNotFoundException erro)
+            {
+                return NotFound(erro.Message);
+            }
+            catch (Exception erro)
+            {
+                return StatusCode(500, $"Erro interno: {erro.Message}");
+            }
         }
     }
 }

@@ -13,47 +13,71 @@ namespace ControleGastos.Transacoes
             _context = context;
         }
 
-        // Cadastra uma nova transação
-        public void Cadastrar(Transacao transacao)
+        // Cadastra uma nova transação de forma assíncrona
+        public async Task<TransacaoResponseDto> CadastrarAsync(TransacaoRequestDto dto)
         {
-            if (string.IsNullOrWhiteSpace(transacao.Descricao))
+            if (string.IsNullOrWhiteSpace(dto.Descricao))
             {
-                throw new Exception("Descrição obrigatória.");
+                throw new ArgumentException("Descrição obrigatória.");
             }
 
-            if (transacao.Valor <= 0)
+            if (dto.Valor <= 0)
             {
-                throw new Exception("Valor inválido.");
+                throw new ArgumentException("Valor inválido.");
             }
 
-            if (transacao.Tipo != "Receita" && transacao.Tipo != "Despesa")
+            if (dto.Tipo != "Receita" && dto.Tipo != "Despesa")
             {
-                throw new Exception("Tipo inválido.");
+                throw new ArgumentException("Tipo inválido. Deve ser 'Receita' ou 'Despesa'.");
             }
 
-            // Procura a pessoa no banco
-            Pessoa? pessoa = _context.Pessoas.Find(transacao.PessoaId);
+            // Procura a pessoa no banco assincronamente
+            Pessoa? pessoa = await _context.Pessoas.FindAsync(dto.PessoaId);
 
             if (pessoa == null)
             {
-                throw new Exception("Pessoa não encontrada.");
+                throw new KeyNotFoundException("Pessoa não encontrada.");
             }
 
             // Menores de idade só podem cadastrar despesas
-            if (pessoa.Idade < 18 && transacao.Tipo == "Receita")
+            if (pessoa.Idade < 18 && dto.Tipo == "Receita")
             {
-                throw new Exception("Menores de idade só podem cadastrar despesas.");
+                throw new InvalidOperationException("Menores de idade só podem cadastrar despesas.");
             }
 
-            _context.Transacoes.Add(transacao);
+            var transacao = new Transacao
+            {
+                Descricao = dto.Descricao,
+                Valor = dto.Valor,
+                Tipo = dto.Tipo,
+                PessoaId = dto.PessoaId
+            };
 
-            _context.SaveChanges();
+            await _context.Transacoes.AddAsync(transacao);
+            await _context.SaveChangesAsync();
+
+            return new TransacaoResponseDto
+            {
+                Id = transacao.Id,
+                Descricao = transacao.Descricao,
+                Valor = transacao.Valor,
+                Tipo = transacao.Tipo,
+                PessoaId = transacao.PessoaId
+            };
         }
 
-        // Lista todas as transações
-        public List<Transacao> Listar()
+        // Lista todas as transações de forma assíncrona
+        public async Task<List<TransacaoResponseDto>> ListarAsync()
         {
-            return _context.Transacoes.ToList();
+            var transacoes = await _context.Transacoes.ToListAsync();
+            return transacoes.Select(t => new TransacaoResponseDto
+            {
+                Id = t.Id,
+                Descricao = t.Descricao,
+                Valor = t.Valor,
+                Tipo = t.Tipo,
+                PessoaId = t.PessoaId
+            }).ToList();
         }
     }
 }

@@ -15,25 +15,49 @@ namespace ControleGastos.Transacoes
 
         // POST api/transacoes
         [HttpPost]
-        public IActionResult Cadastrar(Transacao transacao)
+        public async Task<IActionResult> Cadastrar([FromBody] TransacaoRequestDto dto)
         {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
             try
             {
-                _service.Cadastrar(transacao);
-
-                return Ok("Transação cadastrada com sucesso.");
+                var resultado = await _service.CadastrarAsync(dto);
+                return Ok(resultado);
+            }
+            catch (ArgumentException erro)
+            {
+                return BadRequest(erro.Message);
+            }
+            catch (KeyNotFoundException erro)
+            {
+                return NotFound(erro.Message);
+            }
+            catch (InvalidOperationException erro)
+            {
+                return BadRequest(erro.Message);
             }
             catch (Exception erro)
             {
-                return BadRequest(erro.Message);
+                return StatusCode(500, $"Erro interno: {erro.Message}");
             }
         }
 
         // GET api/transacoes
         [HttpGet]
-        public IActionResult Listar()
+        public async Task<IActionResult> Listar()
         {
-            return Ok(_service.Listar());
+            try
+            {
+                var resultado = await _service.ListarAsync();
+                return Ok(resultado);
+            }
+            catch (Exception erro)
+            {
+                return StatusCode(500, $"Erro interno: {erro.Message}");
+            }
         }
     }
 }

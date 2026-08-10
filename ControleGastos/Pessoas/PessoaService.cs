@@ -12,43 +12,65 @@ namespace ControleGastos.Pessoas
             _context = context;
         }
 
-        // Cadastrar uma nova pessoa no banco de dados
-        public void Cadastrar(Pessoa pessoa)
+        // Cadastrar uma nova pessoa no banco de dados de forma assíncrona
+        public async Task<PessoaResponseDto> CadastrarAsync(PessoaRequestDto dto)
         {
-            if (string.IsNullOrWhiteSpace(pessoa.Nome))
+            if (string.IsNullOrWhiteSpace(dto.Nome))
             {
-                throw new Exception("Nome é obrigatório.");
+                throw new ArgumentException("Nome é obrigatório.");
             }
 
-            if (pessoa.Idade < 0) // Verifica se a idade é válida
+            if (dto.Idade < 0)
             {
-                throw new Exception("Idade inválida.");
+                throw new ArgumentException("Idade inválida.");
             }
 
-            if (_context.Pessoas.Any(p => p.Nome.ToLower() == pessoa.Nome.ToLower())) // Verifica se já existe uma pessoa com o mesmo nome
+            // Verifica se já existe uma pessoa com o mesmo nome
+            var existePessoa = await _context.Pessoas
+                .AnyAsync(p => p.Nome.ToLower() == dto.Nome.ToLower());
+
+            if (existePessoa)
             {
-                throw new Exception("Pessoa com esse nome já cadastrada.");
+                throw new InvalidOperationException("Pessoa com esse nome já cadastrada.");
             }
 
-            _context.Pessoas.Add(pessoa);
+            var pessoa = new Pessoa
+            {
+                Nome = dto.Nome,
+                Idade = dto.Idade
+            };
 
-            _context.SaveChanges();
+            await _context.Pessoas.AddAsync(pessoa);
+            await _context.SaveChangesAsync();
+
+            return new PessoaResponseDto
+            {
+                Id = pessoa.Id,
+                Nome = pessoa.Nome,
+                Idade = pessoa.Idade
+            };
         }
 
-        // Lista todas as pessoas do banco de dados
-        public List<Pessoa> Listar()
+        // Lista todas as pessoas do banco de dados de forma assíncrona
+        public async Task<List<PessoaResponseDto>> ListarAsync()
         {
-            return _context.Pessoas.ToList();
+            var pessoas = await _context.Pessoas.ToListAsync();
+            return pessoas.Select(p => new PessoaResponseDto
+            {
+                Id = p.Id,
+                Nome = p.Nome,
+                Idade = p.Idade
+            }).ToList();
         }
 
-        // Exclui uma pessoa do banco de dados pelo ID
-        public void Excluir(int id)
+        // Exclui uma pessoa do banco de dados pelo ID de forma assíncrona
+        public async Task ExcluirAsync(int id)
         {
-            Pessoa? pessoa = _context.Pessoas.Find(id);
+            Pessoa? pessoa = await _context.Pessoas.FindAsync(id);
 
             if (pessoa == null)
             {
-                throw new Exception("Pessoa não encontrada.");
+                throw new KeyNotFoundException("Pessoa não encontrada.");
             }
 
             // Remove todas as transações dessa pessoa
@@ -60,7 +82,7 @@ namespace ControleGastos.Pessoas
             // Remove a pessoa do banco de dados
             _context.Pessoas.Remove(pessoa);
 
-            _context.SaveChanges();
+            await _context.SaveChangesAsync();
         }
     }
 }
